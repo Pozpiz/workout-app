@@ -683,6 +683,18 @@ legend {
   color: #7fd6a8;
 }
 
+.pill.extra {
+  background: rgba(245, 184, 61, 0.14);
+  color: var(--warn);
+  margin-right: 6px;
+}
+
+.analysis {
+  font-size: 13px;
+  color: var(--text-2);
+  margin: 6px 0 0;
+}
+
 .pill.z3 {
   color: var(--warn);
 }
@@ -1008,4 +1020,92 @@ details.week .session {
   * {
     transition: none !important;
   }
+}
+
+.form-line {
+  margin-top: 10px;
+}
+
+/* ---------- Sign-in and onboarding ---------- */
+
+.topbar .signout {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+.btn.wide {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.form-error {
+  color: var(--bad);
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.steps {
+  list-style: none;
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 4px;
+  padding: 0;
+}
+
+.steps li {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  padding-top: 8px;
+  border-top: 4px solid var(--surface-2);
+  border-radius: 2px;
+}
+
+.steps li.done {
+  color: var(--text-2);
+  border-color: var(--good);
+}
+
+.steps li.on {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.card > .muted:first-of-type {
+  margin: -6px 0 16px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.chips button small {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.chips button.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }

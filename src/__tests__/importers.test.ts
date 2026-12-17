@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { normalizeSport } from '../domain/sports'
 import { importFile } from '../importers'
 import { parseGpx } from '../importers/gpx'
+import { hrHistogram } from '../importers/hr'
 import { parseTcx } from '../importers/tcx'
 
 const file = (name: string, content: string | Uint8Array) => ({
@@ -70,6 +71,16 @@ function fitSwim(): Uint8Array {
     ],
     1,
   )
+  // Heart rate every 10 seconds for the first 10 minutes: 125 bpm, then 155.
+  for (let i = 0; i <= 60; i++)
+    enc.writeMessage(
+      20,
+      [
+        { number: 253, size: 4, baseType: FitBaseType.Uint32, value: FitEncoder.toFitTimestamp(new Date(start.getTime() + i * 10_000)) },
+        { number: 3, size: 1, baseType: FitBaseType.Uint8, value: i < 30 ? 125 : 155 },
+      ],
+      2,
+    )
   return enc.close()
 }
 
@@ -99,6 +110,8 @@ describe('GPX', () => {
     expect(w.elevationGainM).toBe(10)
     expect(w.avgHr).toBe(150)
     expect(w.maxHr).toBe(160)
+    // Readings 5 minutes apart count as pauses, so each gets at most 30s.
+    expect(w.hrSeconds).toEqual({ '140': 30, '150': 30 })
   })
 })
 
@@ -121,6 +134,22 @@ describe('FIT', () => {
     expect(w.distanceM).toBe(2000)
     expect(w.avgHr).toBe(128)
     expect(w.start).toBe('2026-12-12T06:30:00.000Z')
+    expect(w.hrSeconds).toEqual({ '125': 300, '155': 300 })
+  })
+})
+
+describe('heart-rate stream', () => {
+  it('turns readings into seconds per 5-bpm band', () => {
+    const t0 = Date.parse('2026-12-10T07:00:00Z')
+    const samples = [
+      ...Array.from({ length: 61 }, (_, i) => ({ t: t0 + i * 1000, hr: 131 })),
+      ...Array.from({ length: 30 }, (_, i) => ({ t: t0 + (61 + i) * 1000, hr: 168 })),
+    ]
+    expect(hrHistogram(samples)).toEqual({ '130': 61, '165': 29 })
+  })
+
+  it('ignores files without enough readings', () => {
+    expect(hrHistogram([{ t: 0, hr: 120 }])).toBeUndefined()
   })
 })
 

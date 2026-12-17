@@ -1,6 +1,7 @@
 import { normalizeSport } from '../domain/sports'
 import type { Workout } from '../domain/types'
 import { elevationGain, haversine, mean } from './geo'
+import { hrHistogram, type HrSample } from './hr'
 import { all, first, num, parseXml, text } from './xml'
 
 /** GPX from Strava, Garmin Connect, Apple Health exporters, Komoot and friends. */
@@ -13,6 +14,7 @@ export function parseGpx(xml: string, fileName: string): Omit<Workout, 'id'> {
   let distance = 0
   const elevations: number[] = []
   const hrs: number[] = []
+  const samples: HrSample[] = []
   let prev: { lat: number; lon: number } | undefined
   for (const p of points) {
     const lat = Number(p.getAttribute('lat'))
@@ -22,7 +24,11 @@ export function parseGpx(xml: string, fileName: string): Omit<Workout, 'id'> {
     const ele = num(first(p, 'ele'))
     if (ele !== undefined) elevations.push(ele)
     const hr = num(first(p, 'hr'))
-    if (hr) hrs.push(hr)
+    if (hr) {
+      hrs.push(hr)
+      const t = text(first(p, 'time'))
+      if (t) samples.push({ t: Date.parse(t), hr })
+    }
   }
 
   const times = points.map((p) => text(first(p, 'time'))).filter((t): t is string => !!t)
@@ -43,6 +49,7 @@ export function parseGpx(xml: string, fileName: string): Omit<Workout, 'id'> {
     elevationGainM: elevations.length > 1 ? elevationGain(elevations) : undefined,
     avgHr: avgHr ? Math.round(avgHr) : undefined,
     maxHr: hrs.length ? Math.max(...hrs) : undefined,
+    hrSeconds: hrHistogram(samples),
     source: 'gpx',
     sourceSport: type,
   }
