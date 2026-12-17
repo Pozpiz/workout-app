@@ -17,9 +17,9 @@ export interface AppData {
 const KEY = 'workout-app:v1'
 const EMPTY: AppData = { version: 1, workouts: [], sleep: [] }
 
-export function loadData(storage: Pick<Storage, 'getItem'> = localStorage): AppData {
+export function loadData(storage?: Pick<Storage, 'getItem'>): AppData {
   try {
-    const raw = storage.getItem(KEY)
+    const raw = (storage ?? localStorage).getItem(KEY)
     if (!raw) return EMPTY
     const parsed = JSON.parse(raw) as AppData
     return parsed.version === 1 ? { ...EMPTY, ...parsed } : EMPTY
@@ -44,7 +44,11 @@ export function useAppData() {
   const [data, setData] = useState<AppData>(() => loadData())
 
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(data))
+    try {
+      localStorage.setItem(KEY, JSON.stringify(data))
+    } catch {
+      // Storage can be unavailable (private browsing, sandboxed previews); the app still works for the session.
+    }
   }, [data])
 
   const update = useCallback((fn: (d: AppData) => AppData) => setData((d) => fn(d)), [])
