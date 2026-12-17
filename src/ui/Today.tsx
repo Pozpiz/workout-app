@@ -46,6 +46,16 @@ export function Today({ today, profile, result, workouts, onSleep }: Props) {
             ? `This week's load is ${Math.round(result.load.ratio * 100)}% of your 4-week average.`
             : 'Upload a few weeks of workouts to unlock load tracking.'}
         </p>
+        {result.load.fitness > 0 && (
+          <p className="muted fitness">
+            Fitness {Math.round(result.load.fitness)} · Fatigue {Math.round(result.load.fatigue)} · Form{' '}
+            {result.load.form > 0 ? '+' : ''}
+            {Math.round(result.load.form)}
+          </p>
+        )}
+        {result.hr?.estimated && (
+          <p className="muted">Using {result.hr.max} bpm as max HR from your uploads. Set yours in settings for sharper analysis.</p>
+        )}
       </section>
 
       <section className="stack">
