@@ -42,8 +42,19 @@ export interface SleepEntry {
 
 export type Experience = 'beginner' | 'intermediate' | 'advanced'
 
+export type Gender = 'female' | 'male' | 'nonbinary' | 'unspecified'
+export type Units = 'metric' | 'imperial'
+
 export interface Profile {
   name: string
+  /** Body basics from onboarding. Stored metric; `units` only changes how they are shown. */
+  heightCm?: number
+  weightKg?: number
+  age?: number
+  /** yyyy-mm-dd the age was given, so it can be aged forward. */
+  ageAsOf?: string
+  gender?: Gender
+  units?: Units
   experience: Experience
   /** Hours per week you train today, roughly. */
   weeklyHours: number
@@ -58,6 +69,22 @@ export interface Profile {
 
 export type GoalKind = 'race' | 'fitness'
 
+export type RaceType = 'triathlon' | 'run' | 'bike' | 'swim' | 'other'
+
+/**
+ * The race behind a `race` goal. Entered by hand today; `source` and
+ * `externalId` leave room for picking it from a race search later.
+ */
+export interface RaceInfo {
+  type: RaceType
+  name: string
+  /** Preset id from domain/races.ts, or `custom`. */
+  distanceId: string
+  location?: string
+  source: 'manual'
+  externalId?: string
+}
+
 export interface Goal {
   kind: GoalKind
   /** Main sports. A race with run, bike and swim is a triathlon. */
@@ -67,6 +94,8 @@ export interface Goal {
   /** Race date (yyyy-mm-dd), only for `race`. */
   eventDate?: string
   eventDistanceKm?: number
+  /** Details of the race, for `race` goals set up through onboarding. */
+  race?: RaceInfo
   /** Plan length for `fitness` goals. */
   weeks?: number
   /** Whether to add a weekly strength session. */

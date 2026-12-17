@@ -6,6 +6,7 @@ It's a web app (React + TypeScript + Vite) that installs on an iPhone home scree
 
 ## What it does today
 
+- **Sign-in and onboarding.** Create an account (email and password, kept on this device for now, with the password stored only as a salted PBKDF2 hash), then a three-step setup: about you (height, weight, age, gender, in ft/lb or cm/kg), your goal (a race with type, distance preset such as Sprint, Olympic, 70.3, Ironman, half marathon or century, name, date and place, or a "get fitter" block), and your training. Each account has its own data; anything saved before sign-in existed moves to the first account created. Sign-in goes through `src/auth/auth.ts`, so a cloud provider can replace the on-device one later.
 - **Goal and plan.** Pick an event (date and distance) or a "get fitter" block, your sports, days per week and current training hours. The planner builds a periodised plan: base, build, peak and taper weeks, with a lighter week every fourth week, one long session on your chosen day, quality sessions spaced apart and an optional strength day. Multi-sport goals (e.g. swim, bike, run) rotate sports and give the long day to the bike.
 - **Uploads from anywhere.** `.fit`, `.gpx` and `.tcx` files from Garmin, Strava, Apple Watch exporters (HealthFit, RunGap), Wahoo, Coros, Zwift and others. Sport names from all of these are mapped to the app's sports. Re-uploading the same workout is ignored. You can also log a workout by hand with a perceived effort.
 - **Adaptation.** Every time you upload or log sleep, the plan is re-evaluated from scratch (the base plan is never mutated):
@@ -37,12 +38,15 @@ src/
   importers/   FIT, GPX and TCX parsers
   engine/      planner, adaptation rules, training load
   pixel/       sprites and the <PixelIcon> component
-  state/       on-device storage
+  auth/        sign-in (on-device accounts behind a provider interface)
+  state/       on-device storage, one store per account
   ui/          screens
 ```
 
 ## Next steps
 
+- Cloud accounts and sync (e.g. Supabase) behind the existing auth interface
+- Race search (e.g. RunSignup's public race API) to pick a race instead of typing it
 - Strava and Garmin sync through their APIs (needs a small backend for OAuth)
 - Apple Health (workouts and sleep) through a small iOS Shortcut or native wrapper
 - Sleep import from Garmin, Whoop, Fitbit, Oura
