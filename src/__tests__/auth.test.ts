@@ -14,6 +14,13 @@ function memoryStorage() {
 }
 
 describe('local auth', () => {
+  it('lets a guest in with one tap and keeps them signed in', () => {
+    const s = memoryStorage()
+    const guest = createLocalAuth(s).signInAsGuest()
+    expect(createLocalAuth(s).currentUser()).toEqual(guest)
+    expect(createLocalAuth(s).signInAsGuest().id).toBe(guest.id)
+  })
+
   it('signs up, keeps the session, signs out and back in', async () => {
     const s = memoryStorage()
     const auth = createLocalAuth(s)
