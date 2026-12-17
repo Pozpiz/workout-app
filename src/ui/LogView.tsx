@@ -4,6 +4,8 @@ import { ALL_SPORTS, SPORTS } from '../domain/sports'
 import type { SleepEntry, Sport, Workout } from '../domain/types'
 import { ACCEPTED_FILES, importFile, workoutId } from '../importers'
 import { PixelIcon } from '../pixel/PixelIcon'
+import { SpriteTile } from './SpriteTile'
+import { LogIcon } from './TabIcons'
 import { formatWorkoutStats } from './format'
 
 interface Props {
@@ -39,14 +41,17 @@ export function LogView({ workouts, sleep, onAdd, onDelete }: Props) {
   }
 
   return (
+    <div>
+      <h1 className="page-title">Log</h1>
+      <p className="page-sub">Upload workouts and see your history.</p>
     <div className="stack">
       <section className="card upload">
         <h2>Upload workouts</h2>
-        <p className="muted">
+        <p className="muted" style={{ marginTop: -4 }}>
           .fit, .gpx or .tcx from Garmin, Strava, Apple Watch exporters, Wahoo, Coros, Zwift and more. Pick several at once.
         </p>
         <label className={`dropzone ${busy ? 'busy' : ''}`}>
-          <PixelIcon name="other" size={32} />
+          <LogIcon />
           <span>{busy ? 'Reading…' : 'Choose files'}</span>
           <input
             type="file"
@@ -90,12 +95,17 @@ export function LogView({ workouts, sleep, onAdd, onDelete }: Props) {
 
       <ManualEntry onAdd={(w) => onAdd([w])} />
 
-      <section className="stack">
-        <h2 className="section-title">History</h2>
+      <section className="section stack">
+        <div className="section-head">
+          <h2>History</h2>
+          <span className="fine">
+            {workouts.length} {workouts.length === 1 ? 'workout' : 'workouts'}
+          </span>
+        </div>
         {workouts.length === 0 && <p className="muted">No workouts yet.</p>}
         {workouts.map((w) => (
           <article key={w.id} className="workout">
-            <PixelIcon name={w.sport} size={40} title={w.sport} />
+            <SpriteTile name={w.sport} size={48} title={w.sport} />
             <div>
               <h3>{w.name}</h3>
               <p className="muted">
@@ -118,13 +128,16 @@ export function LogView({ workouts, sleep, onAdd, onDelete }: Props) {
             {sleep.slice(0, 14).map((s) => (
               <li key={s.date}>
                 <span>{formatDay(s.date)}</span>
-                <span className="bar" style={{ width: `${Math.min(100, (s.hours / 10) * 100)}%` }} />
+                <span className="track">
+                  <span className={`bar ${s.hours < 6.5 ? 'short' : ''}`} style={{ width: `${Math.min(100, (s.hours / 10) * 100)}%` }} />
+                </span>
                 <span>{s.hours}h</span>
               </li>
             ))}
           </ul>
         </section>
       )}
+    </div>
     </div>
   )
 }
@@ -166,7 +179,7 @@ function ManualEntry({ onAdd }: { onAdd: (w: Workout) => void }) {
       <div className="sport-picker">
         {ALL_SPORTS.map((s) => (
           <button key={s} type="button" className={sport === s ? 'on' : ''} onClick={() => setSport(s)}>
-            <PixelIcon name={s} size={32} />
+            <PixelIcon name={s} size={36} />
             {SPORTS[s].label}
           </button>
         ))}

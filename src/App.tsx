@@ -3,6 +3,7 @@ import { toDay } from './domain/dates'
 import { adaptPlan } from './engine/adapt'
 import { generatePlan } from './engine/planner'
 import { PixelIcon } from './pixel/PixelIcon'
+import { LogIcon, PlanIcon, TodayIcon } from './ui/TabIcons'
 import { mergeWorkouts, upsertSleep, useAppData } from './state/store'
 import { LogView } from './ui/LogView'
 import { PlanView } from './ui/PlanView'
@@ -24,8 +25,10 @@ export default function App() {
 
   const header = (
     <header className="topbar">
-      <PixelIcon name="run" size={32} />
-      <h1>Pixel Coach</h1>
+      <div className="brand">
+        <PixelIcon name="run" size={28} />
+        <h1>Pixel Coach</h1>
+      </div>
     </header>
   )
 
@@ -35,12 +38,13 @@ export default function App() {
         {header}
         <main>
           {!data.plan && (
-            <section className="card hero">
+            <section className="card hero" style={{ marginBottom: 16 }}>
               <div className="hero-sprites">
-                <PixelIcon name="run" size={48} />
-                <PixelIcon name="bike" size={48} />
-                <PixelIcon name="swim" size={48} />
+                <PixelIcon name="run" size={72} />
+                <PixelIcon name="bike" size={72} />
+                <PixelIcon name="swim" size={72} />
               </div>
+              <h2>Your plan, your pace</h2>
               <p>Set a goal and get a plan that changes with every workout you upload and every night you sleep.</p>
             </section>
           )}
@@ -91,13 +95,13 @@ export default function App() {
       <nav className="tabbar">
         {(
           [
-            ['today', 'Today', 'other'],
-            ['plan', 'Plan', 'trophy'],
-            ['log', 'Log', 'run'],
+            ['today', 'Today', TodayIcon],
+            ['plan', 'Plan', PlanIcon],
+            ['log', 'Log', LogIcon],
           ] as const
-        ).map(([id, label, icon]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>
-            <PixelIcon name={icon} size={24} />
+        ).map(([id, label, Icon]) => (
+          <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
+            <Icon />
             {label}
           </button>
         ))}

@@ -6,7 +6,7 @@ export type SpriteName = keyof typeof SPRITES
 
 interface Props {
   name: SpriteName | Sport
-  /** Rendered size in CSS pixels; multiples of 16 look sharpest. */
+  /** Rendered size in CSS pixels; multiples of 24 look sharpest. */
   size?: number
   title?: string
   className?: string
@@ -19,7 +19,7 @@ export function PixelIcon({ name, size = 32, title, className }: Props) {
       className={className}
       width={size}
       height={size}
-      viewBox="0 0 16 16"
+      viewBox="0 0 24 24"
       shapeRendering="crispEdges"
       role={title ? 'img' : undefined}
       aria-hidden={title ? undefined : true}
