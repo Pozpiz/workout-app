@@ -87,7 +87,7 @@ export function Setup({ profile, goal, onSave, onCancel }: Props) {
                 aria-pressed={g.sports.includes(s)}
                 onClick={() => toggleSport(s)}
               >
-                <PixelIcon name={s} size={32} />
+                <PixelIcon name={s} size={40} />
                 {SPORTS[s].label}
               </button>
             ))}
@@ -118,7 +118,7 @@ export function Setup({ profile, goal, onSave, onCancel }: Props) {
           </div>
         ) : (
           <label>
-            Plan length: {g.weeks} weeks
+            Plan length <span className="value">{g.weeks} weeks</span>
             <input
               type="range"
               min={4}
@@ -154,7 +154,7 @@ export function Setup({ profile, goal, onSave, onCancel }: Props) {
           </select>
         </label>
         <label>
-          Training now: {p.weeklyHours} h/week
+          Training now <span className="value">{p.weeklyHours} h/week</span>
           <input
             type="range"
             min={1}
@@ -165,7 +165,7 @@ export function Setup({ profile, goal, onSave, onCancel }: Props) {
           />
         </label>
         <label>
-          Days you can train: {p.daysPerWeek}
+          Days you can train <span className="value">{p.daysPerWeek} per week</span>
           <input
             type="range"
             min={2}
@@ -205,7 +205,7 @@ export function Setup({ profile, goal, onSave, onCancel }: Props) {
           </label>
         </div>
         <label>
-          Sleep target: {p.sleepTargetHours} h
+          Sleep target <span className="value">{p.sleepTargetHours} h</span>
           <input
             type="range"
             min={6}

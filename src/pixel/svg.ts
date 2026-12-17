@@ -28,6 +28,6 @@ export function spriteSvg(sprite: Sprite, background?: string): string {
   const rects = spriteRuns(sprite)
     .map((r) => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="1" fill="${r.color}"/>`)
     .join('')
-  const bg = background ? `<rect width="16" height="16" fill="${background}"/>` : ''
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">${bg}${rects}</svg>`
+  const bg = background ? `<rect width="24" height="24" fill="${background}"/>` : ''
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">${bg}${rects}</svg>`
 }
