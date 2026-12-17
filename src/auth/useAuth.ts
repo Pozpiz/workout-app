@@ -12,10 +12,11 @@ export function useAuth(provider?: AuthProvider) {
     async (input: { email: string; password: string; name: string }) => setUser(await auth.signUp(input)),
     [auth],
   )
+  const signInAsGuest = useCallback(() => setUser(auth.signInAsGuest()), [auth])
   const signOut = useCallback(() => {
     auth.signOut()
     setUser(null)
   }, [auth])
 
-  return { user, signIn, signUp, signOut }
+  return { user, signIn, signUp, signInAsGuest, signOut }
 }

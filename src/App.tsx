@@ -18,13 +18,13 @@ import { Today } from './ui/Today'
 type Tab = 'today' | 'plan' | 'log'
 
 export default function App() {
-  const { user, signIn, signUp, signOut } = useAuth()
+  const { user, signIn, signUp, signInAsGuest, signOut } = useAuth()
   if (!user) {
     return (
       <div className="app">
         <Header />
         <main>
-          <Login onSignIn={signIn} onSignUp={signUp} />
+          <Login onGuest={signInAsGuest} onSignIn={signIn} onSignUp={signUp} />
         </main>
       </div>
     )

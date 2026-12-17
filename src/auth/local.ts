@@ -1,4 +1,4 @@
-import { AuthError, isEmail, MIN_PASSWORD, normalizeEmail, type AuthProvider, type User } from './auth'
+import { AuthError, GUEST_USER, isEmail, MIN_PASSWORD, normalizeEmail, type AuthProvider, type User } from './auth'
 
 /**
  * Accounts kept on this device only. Passwords are stored as salted PBKDF2
@@ -47,6 +47,7 @@ export function createLocalAuth(storage: Store = deviceStorage()): AuthProvider 
   return {
     currentUser() {
       const id = storage.getItem(SESSION_KEY)
+      if (id === GUEST_USER.id) return GUEST_USER
       const account = id ? accounts().find((a) => a.id === id) : undefined
       return account ? toUser(account) : null
     },
@@ -79,6 +80,11 @@ export function createLocalAuth(storage: Store = deviceStorage()): AuthProvider 
       }
       storage.setItem(SESSION_KEY, account.id)
       return toUser(account)
+    },
+
+    signInAsGuest() {
+      storage.setItem(SESSION_KEY, GUEST_USER.id)
+      return GUEST_USER
     },
 
     signOut() {
