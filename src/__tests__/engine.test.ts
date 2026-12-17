@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addDays, dayOfWeek, weekStart } from '../domain/dates'
 import type { Goal, Profile, SleepEntry, Workout } from '../domain/types'
 import { adaptPlan } from '../engine/adapt'
+import { analyzeWorkout, hrProfile, loadSummary } from '../engine/load'
 import { generatePlan, phasesFor, trainingDays, weeklyMinutes } from '../engine/planner'
 
 const TODAY = '2026-12-14' // a Monday
@@ -158,5 +159,103 @@ describe('adaptation', () => {
     const before = JSON.stringify(plan)
     adaptPlan(plan, [], [{ date: TODAY, hours: 4 }], profile, TODAY)
     expect(JSON.stringify(plan)).toBe(before)
+  })
+})
+
+/** A heart-rate histogram: minutes at each bpm. */
+const hrStream = (parts: [bpm: number, minutes: number][]) =>
+  Object.fromEntries(parts.map(([bpm, min]) => [String(bpm), min * 60]))
+
+describe('workout analysis', () => {
+  const hr = hrProfile(profile, [])!
+
+  it('scores hard minutes far above easy ones', () => {
+    const easy = analyzeWorkout(workout(TODAY, 'run', 60, { hrSeconds: hrStream([[135, 60]]) }), hr)
+    const hard = analyzeWorkout(workout(TODAY, 'run', 60, { hrSeconds: hrStream([[135, 30], [175, 30]]) }), hr)
+    expect(easy.method).toBe('hr-stream')
+    expect(easy.intensity).toBe('easy')
+    expect(easy.zone).toBe(2)
+    expect(hard.intensity).toBe('hard')
+    expect(hard.zoneMinutes![4]).toBe(30)
+    expect(hard.load).toBeGreaterThan(easy.load * 1.3)
+  })
+
+  it('falls back to average HR, then effort, then duration', () => {
+    expect(analyzeWorkout(workout(TODAY, 'bike', 60, { avgHr: 140 }), hr).method).toBe('hr-avg')
+    expect(analyzeWorkout(workout(TODAY, 'bike', 60, { rpe: 8 }), hr)).toMatchObject({ method: 'rpe', intensity: 'hard' })
+    expect(analyzeWorkout(workout(TODAY, 'bike', 60), hr).method).toBe('duration')
+    expect(analyzeWorkout(workout(TODAY, 'bike', 60), hr).load).toBeGreaterThan(0)
+  })
+
+  it('estimates max HR from uploads when the profile has none', () => {
+    const p = { ...profile, maxHr: undefined }
+    const ws = [170, 182, 176].map((m, i) => workout(addDays(TODAY, -i), 'run', 40, { maxHr: m }))
+    expect(hrProfile(p, ws)).toEqual({ max: 182, rest: 55, estimated: true })
+    expect(hrProfile(p, ws.slice(0, 2))).toBeUndefined()
+  })
+
+  it('tracks fitness, fatigue and form', () => {
+    const ws = Array.from({ length: 42 }, (_, i) => workout(addDays(TODAY, -i), 'run', 45))
+    const steady = loadSummary(ws, () => 100, TODAY)
+    expect(steady.fitness).toBeGreaterThan(50)
+    expect(steady.fatigue).toBeGreaterThan(95)
+    expect(steady.form).toBeLessThan(0)
+    const rested = loadSummary(ws.slice(5), () => 100, TODAY)
+    expect(rested.form).toBeGreaterThan(steady.form)
+  })
+})
+
+describe('adapting to every workout', () => {
+  const plan = generatePlan(profile, halfMarathon, TODAY)
+  const sessions = plan.weeks.flatMap((w) => w.sessions)
+
+  it('counts an unplanned workout and eases the next hard session', () => {
+    const q = sessions.find((s) => (s.kind === 'tempo' || s.kind === 'intervals') && s.date > addDays(TODAY, 1))!
+    const day = addDays(q.date, -1)
+    const ride = workout(day, 'bike', 90, { hrSeconds: hrStream([[140, 40], [170, 50]]) })
+    const r = adaptPlan(plan, [ride], [], profile, day)
+    expect(r.analyses[ride.id]).toMatchObject({ unplanned: true, intensity: 'hard' })
+    expect(r.load.acute).toBeGreaterThan(0)
+    const s = r.sessions.find((x) => x.id === q.id)!
+    expect(s.kind).toBe('easy')
+    expect(s.original?.kind).toBe(q.kind)
+    expect(r.adjustments.find((a) => a.rule === 'unplanned')?.message).toMatch(/bike.*wasn't in the plan/)
+  })
+
+  it('leaves the plan alone after an easy unplanned walk', () => {
+    const q = sessions.find((s) => (s.kind === 'tempo' || s.kind === 'intervals') && s.date > addDays(TODAY, 1))!
+    const day = addDays(q.date, -1)
+    const walk = workout(day, 'walk', 30, { hrSeconds: hrStream([[100, 30]]) })
+    const r = adaptPlan(plan, [walk], [], profile, day)
+    expect(r.analyses[walk.id].unplanned).toBe(true)
+    expect(r.sessions.find((x) => x.id === q.id)!.kind).toBe(q.kind)
+    expect(r.adjustments).toHaveLength(0)
+  })
+
+  it('trims the rest of the week when extra workouts already filled it', () => {
+    const week = plan.weeks[1]
+    const day = addDays(week.start, 3) // Thursday
+    const done = week.sessions
+      .filter((s) => s.date < day)
+      .map((s) => workout(s.date, s.sport, s.durationMin, { hrSeconds: hrStream([[140, s.durationMin]]) }))
+    const extras = [0, 1, 2].map((i) =>
+      workout(addDays(week.start, i), 'bike', 75, { start: `${addDays(week.start, i)}T18:00:00`, hrSeconds: hrStream([[140, 75]]) }),
+    )
+    const r = adaptPlan(plan, [...done, ...extras], [], profile, day)
+    const budget = r.adjustments.find((a) => a.rule === 'budget')
+    expect(budget?.message).toMatch(/3 workouts that weren't in the plan/)
+    for (const id of budget!.sessionIds) {
+      const s = r.sessions.find((x) => x.id === id)!
+      expect(s.durationMin).toBeLessThan(s.original!.durationMin)
+    }
+  })
+
+  it('counts a session moved by a day as done', () => {
+    const s = sessions.find((x) => x.date > TODAY && sessions.every((y) => y.date !== addDays(x.date, 1)))!
+    const late = addDays(s.date, 1)
+    const r = adaptPlan(plan, [workout(late, s.sport, s.durationMin)], [], profile, addDays(late, 1))
+    const a = r.sessions.find((x) => x.id === s.id)!
+    expect(a.status).toBe('done')
+    expect(a.notes).toContain('Done a day late')
   })
 })

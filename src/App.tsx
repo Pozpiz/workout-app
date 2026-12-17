@@ -82,6 +82,7 @@ export default function App() {
         {tab === 'log' && (
           <LogView
             workouts={data.workouts}
+            analyses={result.analyses}
             sleep={data.sleep}
             onAdd={(ws) => {
               const { added } = mergeWorkouts(data.workouts, ws)

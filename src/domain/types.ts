@@ -25,6 +25,13 @@ export interface Workout {
   maxHr?: number
   elevationGainM?: number
   avgPowerW?: number
+  /**
+   * Seconds spent in each 5-bpm heart-rate band, keyed by the band's lower
+   * bound ("140" = 140-144 bpm). Built from the second-by-second HR in the file,
+   * so training load and zones can be worked out later with whatever max and
+   * resting HR the user has then.
+   */
+  hrSeconds?: Record<string, number>
   /** Perceived effort 1-10, when the user gives one. */
   rpe?: number
   source: 'fit' | 'gpx' | 'tcx' | 'manual'
@@ -124,7 +131,7 @@ export interface AdaptedSession extends PlannedSession {
 }
 
 export interface Adjustment {
-  rule: 'sleep' | 'load' | 'compliance' | 'progress' | 'effort'
+  rule: 'sleep' | 'load' | 'compliance' | 'progress' | 'effort' | 'unplanned' | 'budget'
   message: string
   sessionIds: string[]
 }

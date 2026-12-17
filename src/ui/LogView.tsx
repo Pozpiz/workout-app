@@ -4,18 +4,20 @@ import { ALL_SPORTS, SPORTS } from '../domain/sports'
 import type { SleepEntry, Sport, Workout } from '../domain/types'
 import { ACCEPTED_FILES, importFile, workoutId } from '../importers'
 import { PixelIcon } from '../pixel/PixelIcon'
+import type { AnalyzedWorkout } from '../engine/adapt'
 import { SpriteTile } from './SpriteTile'
 import { LogIcon } from './TabIcons'
-import { formatWorkoutStats } from './format'
+import { formatAnalysis, formatWorkoutStats } from './format'
 
 interface Props {
   workouts: Workout[]
+  analyses: Record<string, AnalyzedWorkout>
   sleep: SleepEntry[]
   onAdd: (w: Workout[]) => number
   onDelete: (id: string) => void
 }
 
-export function LogView({ workouts, sleep, onAdd, onDelete }: Props) {
+export function LogView({ workouts, analyses, sleep, onAdd, onDelete }: Props) {
   const [status, setStatus] = useState<{ ok: string[]; errors: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -111,6 +113,13 @@ export function LogView({ workouts, sleep, onAdd, onDelete }: Props) {
               <p className="muted">
                 {formatDay(toDay(new Date(w.start)))} · {formatWorkoutStats(w)}
               </p>
+              {analyses[w.id] && (
+                <p className="analysis">
+                  {analyses[w.id].unplanned && <span className="pill extra">Not in plan</span>}
+                  {analyses[w.id].zone && <span className={`pill z${analyses[w.id].zone}`}>Zone {analyses[w.id].zone}</span>}{' '}
+                  {formatAnalysis(analyses[w.id])}
+                </p>
+              )}
             </div>
             <button className="icon-btn" aria-label={`Delete ${w.name}`} onClick={() => onDelete(w.id)}>
               ✕

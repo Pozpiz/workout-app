@@ -683,6 +683,18 @@ legend {
   color: #7fd6a8;
 }
 
+.pill.extra {
+  background: rgba(245, 184, 61, 0.14);
+  color: var(--warn);
+  margin-right: 6px;
+}
+
+.analysis {
+  font-size: 13px;
+  color: var(--text-2);
+  margin: 6px 0 0;
+}
+
 .pill.z3 {
   color: var(--warn);
 }
@@ -1008,4 +1020,8 @@ details.week .session {
   * {
     transition: none !important;
   }
+}
+
+.form-line {
+  margin-top: 10px;
 }

@@ -95,6 +95,33 @@ export function Today({ today, profile, result, workouts, onSleep }: Props) {
           </section>
         </div>
 
+        {(result.load.fitness > 0 || result.hr?.estimated) && (
+          <section className="card">
+            {result.load.fitness > 0 && (
+              <div className="stats">
+                <span>
+                  Fitness <b>{Math.round(result.load.fitness)}</b>
+                </span>
+                <span>
+                  Fatigue <b>{Math.round(result.load.fatigue)}</b>
+                </span>
+                <span>
+                  Form{' '}
+                  <b>
+                    {result.load.form > 0 ? '+' : ''}
+                    {Math.round(result.load.form)}
+                  </b>
+                </span>
+              </div>
+            )}
+            {result.hr?.estimated && (
+              <p className="fine form-line">
+                Using {result.hr.max} bpm as your max heart rate, taken from your uploads. Set yours in your profile for sharper analysis.
+              </p>
+            )}
+          </section>
+        )}
+
         {result.adjustments.length > 0 && (
           <section className="card coach">
             <h2>Coach notes</h2>

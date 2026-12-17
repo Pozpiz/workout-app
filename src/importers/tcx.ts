@@ -1,6 +1,7 @@
 import { normalizeSport } from '../domain/sports'
 import type { Workout } from '../domain/types'
 import { elevationGain } from './geo'
+import { hrHistogram, type HrSample } from './hr'
 import { all, first, num, parseXml, text } from './xml'
 
 /** TCX (Garmin Training Center), still exported by Garmin Connect, Polar and Wahoo. */
@@ -35,6 +36,15 @@ export function parseTcx(xml: string, fileName: string): Omit<Workout, 'id'> {
     .map((e) => num(e))
     .filter((n): n is number => n !== undefined)
 
+  // Trackpoints carry second-by-second heart rate when the device recorded it.
+  const samples: HrSample[] = []
+  for (const tp of all(activity, 'Trackpoint')) {
+    const hrEl = first(tp, 'HeartRateBpm')
+    const hr = hrEl && num(first(hrEl, 'Value'))
+    const t = text(first(tp, 'Time'))
+    if (hr && t) samples.push({ t: Date.parse(t), hr })
+  }
+
   const sportAttr = activity.getAttribute('Sport') ?? undefined
   const start = text(first(activity, 'Id')) ?? laps[0].getAttribute('StartTime')
   if (!start) throw new Error('This TCX file has no start time.')
@@ -48,6 +58,7 @@ export function parseTcx(xml: string, fileName: string): Omit<Workout, 'id'> {
     distanceM: distanceM ? Math.round(distanceM) : undefined,
     avgHr: hrTime ? Math.round(hrWeighted / hrTime) : undefined,
     maxHr: maxHr || undefined,
+    hrSeconds: hrHistogram(samples),
     elevationGainM: elevations.length > 1 ? elevationGain(elevations) : undefined,
     source: 'tcx',
     sourceSport: sportAttr,
