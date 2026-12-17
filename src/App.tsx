@@ -1,19 +1,52 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { User } from './auth/auth'
+import { useAuth } from './auth/useAuth'
 import { toDay } from './domain/dates'
 import { adaptPlan } from './engine/adapt'
+import type { Goal, Profile } from './domain/types'
 import { generatePlan } from './engine/planner'
 import { PixelIcon } from './pixel/PixelIcon'
-import { LogIcon, PlanIcon, TodayIcon } from './ui/TabIcons'
 import { mergeWorkouts, upsertSleep, useAppData } from './state/store'
+import { Login } from './ui/Login'
 import { LogView } from './ui/LogView'
+import { Onboarding } from './ui/Onboarding'
 import { PlanView } from './ui/PlanView'
 import { Setup } from './ui/Setup'
+import { LogIcon, PlanIcon, TodayIcon } from './ui/TabIcons'
 import { Today } from './ui/Today'
 
 type Tab = 'today' | 'plan' | 'log'
 
 export default function App() {
-  const { data, update } = useAppData()
+  const { user, signIn, signUp, signOut } = useAuth()
+  if (!user) {
+    return (
+      <div className="app">
+        <Header />
+        <main>
+          <Login onSignIn={signIn} onSignUp={signUp} />
+        </main>
+      </div>
+    )
+  }
+  // Keyed by account so switching accounts never shows the last person's data.
+  return <Coach key={user.id} user={user} onSignOut={signOut} />
+}
+
+function Header({ children }: { children?: ReactNode }) {
+  return (
+    <header className="topbar">
+      <div className="brand">
+        <PixelIcon name="run" size={28} />
+        <h1>Pixel Coach</h1>
+      </div>
+      {children}
+    </header>
+  )
+}
+
+function Coach({ user, onSignOut }: { user: User; onSignOut: () => void }) {
+  const { data, update } = useAppData(user.id)
   const [tab, setTab] = useState<Tab>('today')
   const [editing, setEditing] = useState(false)
   const today = useToday()
@@ -24,40 +57,36 @@ export default function App() {
   )
 
   const header = (
-    <header className="topbar">
-      <div className="brand">
-        <PixelIcon name="run" size={28} />
-        <h1>Pixel Coach</h1>
-      </div>
-    </header>
+    <Header>
+      <button type="button" className="link-btn signout" onClick={onSignOut}>
+        Sign out
+      </button>
+    </Header>
   )
 
-  if (!data.plan || !data.profile || !result || editing) {
+  const save = (profile: Profile, goal: Goal) => {
+    update((d) => ({ ...d, profile, goal, plan: generatePlan(profile, goal, today) }))
+    setEditing(false)
+    setTab('today')
+  }
+
+  if (!data.plan || !data.profile || !result) {
     return (
       <div className="app">
         {header}
         <main>
-          {!data.plan && (
-            <section className="card hero" style={{ marginBottom: 16 }}>
-              <div className="hero-sprites">
-                <PixelIcon name="run" size={72} />
-                <PixelIcon name="bike" size={72} />
-                <PixelIcon name="swim" size={72} />
-              </div>
-              <h2>Your plan, your pace</h2>
-              <p>Set a goal and get a plan that changes with every workout you upload and every night you sleep.</p>
-            </section>
-          )}
-          <Setup
-            profile={data.profile}
-            goal={data.goal}
-            onCancel={data.plan ? () => setEditing(false) : undefined}
-            onSave={(profile, goal) => {
-              update((d) => ({ ...d, profile, goal, plan: generatePlan(profile, goal, today) }))
-              setEditing(false)
-              setTab('today')
-            }}
-          />
+          <Onboarding name={data.profile?.name || user.name} profile={data.profile} goal={data.goal} onDone={save} />
+        </main>
+      </div>
+    )
+  }
+
+  if (editing) {
+    return (
+      <div className="app">
+        {header}
+        <main>
+          <Setup profile={data.profile} goal={data.goal} onCancel={() => setEditing(false)} onSave={save} />
         </main>
       </div>
     )
